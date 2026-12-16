@@ -2,7 +2,7 @@
   "dependencies": [
     {
       "name": "ecm",
-      "version>=": "6.32.0"
+      "version>=": "6.33.0"
     },
     {
       "features": [
@@ -10,7 +10,7 @@
         "widgets"
       ],
       "name": "qtbase",
-      "version>=": "6.12.0#1"
+      "version>=": "6.12.1"
     },
     {
       "features": [
@@ -20,7 +20,7 @@
         }
       ],
       "name": "qtmultimedia",
-      "version>=": "6.12.0"
+      "version>=": "6.12.1"
     },
     "ffmpeg",
     "soundtouch"

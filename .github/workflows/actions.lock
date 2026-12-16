@@ -13,7 +13,7 @@ workflows:
         - 'msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c'
     '.github/workflows/codeql-actions.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-        - 'github/codeql-action@819595899d1cfe1cc8699600736abce75d59edb3'
+        - 'github/codeql-action@536ab0cf61cdc964bbc218ac93b5274e7c297b2c'
     '.github/workflows/codeql.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'github/codeql-action@819595899d1cfe1cc8699600736abce75d59edb3'
@@ -123,6 +123,11 @@ dependencies:
         commit: 'sha1-79327416609af08178ad73b352877e51450790b3'
         owner_id: 19473042
         repo_id: 211923252
+    'github/codeql-action@536ab0cf61cdc964bbc218ac93b5274e7c297b2c':
+        ref: 'v4.39.7'
+        commit: 'sha1-536ab0cf61cdc964bbc218ac93b5274e7c297b2c'
+        owner_id: 9919
+        repo_id: 259445878
     'github/codeql-action@819595899d1cfe1cc8699600736abce75d59edb3':
         ref: 'v4.39.6'
         commit: 'sha1-819595899d1cfe1cc8699600736abce75d59edb3'
