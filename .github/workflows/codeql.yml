@@ -27,13 +27,13 @@ jobs:
         with:
           modules: qtmultimedia
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3
         with:
           languages: ${{ matrix.language }}
       - name: Autobuild
-        uses: github/codeql-action/autobuild@915412ff23e8b7659517e607487dbeae018f2934
+        uses: github/codeql-action/autobuild@819595899d1cfe1cc8699600736abce75d59edb3
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3
         with:
           output: '${{ runner.temp }}/codeql-sarif'
           upload: false
@@ -42,7 +42,7 @@ jobs:
         name: Restrict native findings to project sources
         run: python3 .github/scripts/static-analysis.py --sarif "$RUNNER_TEMP/codeql-sarif"
       - name: Upload CodeQL results
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3
         with:
           category: /language:${{matrix.language}}
           sarif_file: ${{ runner.temp }}/codeql-sarif
