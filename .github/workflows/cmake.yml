@@ -10,21 +10,84 @@ jobs:
       attestations: write
       contents: write
       id-token: write
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Install deps
-        run: brew install extra-cmake-modules ffmpeg qt sound-touch
+        run: brew install extra-cmake-modules nasm
+      # The official Qt build is universal; the Homebrew one is not.
+      - name: Install Qt
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06
+        with:
+          modules: qtmultimedia
+      # Homebrew bottles on the Arm64 runner have arm64 only, so FFmpeg and SoundTouch are built
+      # for both architectures from the sources of the current Homebrew formulae. FFmpeg selects
+      # its assembly per architecture, so each half is a separate build that lipo joins.
+      - name: Build universal dependencies
+        run: |
+          prefix="${RUNNER_TEMP}/deps"
+          src="${RUNNER_TEMP}/src"
+          mkdir -p "${src}/ffmpeg" "${src}/soundtouch"
+          export MACOSX_DEPLOYMENT_TARGET=13.0
+          url() {
+            curl -fsSL "https://formulae.brew.sh/api/formula/$1.json" | jq -r .urls.stable.url
+          }
+          curl -fsSL "$(url ffmpeg)" | tar -xf - -C "${src}/ffmpeg" --strip-components 1
+          for arch in arm64 x86_64; do
+            build="${src}/ffmpeg-${arch}"
+            mkdir -p "${build}"
+            cross=()
+            if [[ ${arch} == x86_64 ]]; then
+              cross=(--enable-cross-compile --target-os=darwin)
+            fi
+            (
+              cd "${build}" &&
+                "${src}/ffmpeg/configure" --prefix="${prefix}" --arch="${arch}" \
+                  --cc="clang -arch ${arch}" --enable-shared --disable-static \
+                  --disable-autodetect --disable-doc --disable-programs "${cross[@]}" &&
+                make -j"$(sysctl -n hw.ncpu)" &&
+                make install DESTDIR="${RUNNER_TEMP}/stage-${arch}"
+            )
+          done
+          mkdir -p "$(dirname "${prefix}")"
+          cp -R "${RUNNER_TEMP}/stage-arm64${prefix}" "${prefix}"
+          while IFS= read -r -d '' lib; do
+            lipo -create "${lib}" "${RUNNER_TEMP}/stage-x86_64${lib#"${RUNNER_TEMP}/stage-arm64"}" \
+              -output "${prefix}/lib/$(basename "${lib}")"
+          done < <(find "${RUNNER_TEMP}/stage-arm64${prefix}/lib" -name '*.dylib' -type f -print0)
+          curl -fsSL "$(url sound-touch)" | tar -xf - -C "${src}/soundtouch" --strip-components 1
+          cmake -S "${src}/soundtouch" -B "${src}/soundtouch/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' \
+            -DBUILD_SHARED_LIBS=ON -DSOUNDSTRETCH=OFF -DCMAKE_INSTALL_PREFIX="${prefix}"
+          cmake --build "${src}/soundtouch/build" --target install
+          find "${prefix}/lib" -name '*.dylib' -type f -exec lipo -verify_arch arm64 x86_64 {} +
+          echo "PKG_CONFIG_PATH=${prefix}/lib/pkgconfig" >> "${GITHUB_ENV}"
+          echo "DEPS_PREFIX=${prefix}" >> "${GITHUB_ENV}"
       - env:
           BUILD_TYPE: '${{ matrix.build-type }}'
         run: |
           cmake -G Ninja -B build -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \
+            '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_PREFIX_PATH="${DEPS_PREFIX}" \
             --install-prefix "${GITHUB_WORKSPACE}"/build/prefix
           cmake --build build --config "${BUILD_TYPE}" --verbose
           cmake --install "${GITHUB_WORKSPACE}"/build --config "${BUILD_TYPE}" --verbose
+      - name: Verify universal binaries
+        run: |
+          count=0
+          while IFS= read -r -d '' file; do
+            if file -b "${file}" | grep -q '^Mach-O'; then
+              lipo -verify_arch arm64 x86_64 "${file}"
+              count=$((count + 1))
+            fi
+          done < <(find build/prefix -type f -print0)
+          if [[ ${count} -eq 0 ]]; then
+            echo '::error::No Mach-O files were installed.'
+            exit 1
+          fi
+          echo "${count} Mach-O files are universal."
       - env:
           BUILD_TYPE: '${{ matrix.build-type }}'
         name: Package
@@ -35,7 +98,7 @@ jobs:
         uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         with:
           if-no-files-found: error
-          name: bpmdetect-${{ matrix.build-type }}-${{ matrix.os }}
+          name: bpmdetect-${{ matrix.build-type }}-Darwin-universal
           path: |
             ${{github.workspace}}/bpmdetect-*.zip
             ${{github.workspace}}/bpmdetect-*.dmg
@@ -58,7 +121,6 @@ jobs:
       fail-fast: false
       matrix:
         build-type: [Debug, Release]
-        os: [macos-latest, macos-15-intel]
   build-msys:
     name: 'Build (MSYS2)'
     permissions:

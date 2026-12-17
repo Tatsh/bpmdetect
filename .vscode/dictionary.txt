@@ -51,6 +51,7 @@ dcoverage
 dcpack
 defenses
 denable
+destdir
 destinationlabel
 dfhs
 dialog
@@ -64,6 +65,7 @@ dlgtestbpmplayertest
 dlgtestbpmtest
 docstrings
 dplugin
+dsoundstretch
 endforeach
 endfunction
 esac
@@ -140,6 +142,7 @@ libxext
 libxrandr
 libzvbi
 linuxdeploy
+lipo
 lzma
 mainpage
 mapfile
@@ -155,6 +158,8 @@ msys
 msystem
 mypy
 nanovg
+nasm
+ncpu
 ndebug
 nogdi
 nojekyll
