@@ -64,7 +64,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' \
             -DBUILD_SHARED_LIBS=ON -DSOUNDSTRETCH=OFF -DCMAKE_INSTALL_PREFIX="${prefix}"
           cmake --build "${src}/soundtouch/build" --target install
-          find "${prefix}/lib" -name '*.dylib' -type f -exec lipo -verify_arch arm64 x86_64 {} +
+          find "${prefix}/lib" -name '*.dylib' -type f -exec lipo {} -verify_arch arm64 x86_64 \;
           echo "PKG_CONFIG_PATH=${prefix}/lib/pkgconfig" >> "${GITHUB_ENV}"
           echo "DEPS_PREFIX=${prefix}" >> "${GITHUB_ENV}"
       - env:
@@ -80,7 +80,7 @@ jobs:
           count=0
           while IFS= read -r -d '' file; do
             if file -b "${file}" | grep -q '^Mach-O'; then
-              lipo -verify_arch arm64 x86_64 "${file}"
+              lipo "${file}" -verify_arch arm64 x86_64
               count=$((count + 1))
             fi
           done < <(find build/prefix -type f -print0)
