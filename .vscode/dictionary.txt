@@ -3,6 +3,7 @@ aclocal
 apos
 appdir
 appimage
+archs
 autobuild
 autoinstall
 automoc
